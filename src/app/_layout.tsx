@@ -33,6 +33,8 @@ function Gate() {
         <Stack.Screen name="food/custom" options={{ presentation: 'modal' }} />
         <Stack.Screen name="program" />
         <Stack.Screen name="settings" />
+        <Stack.Screen name="invites" />
+        <Stack.Screen name="invite/[code]" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'out'}>
         <Stack.Screen name="(auth)" />

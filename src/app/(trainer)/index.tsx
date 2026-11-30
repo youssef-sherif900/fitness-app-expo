@@ -11,6 +11,7 @@ import {
     View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 
 import { getTrainerClients, type TrainerClient } from '@/api/endpoints';
@@ -68,6 +69,7 @@ function ClientCard({ client }: { client: TrainerClient }) {
 }
 
 export default function TrainerDashboardScreen() {
+    const router = useRouter();
     const {
         data: clients = [],
         isLoading,
@@ -152,6 +154,14 @@ export default function TrainerDashboardScreen() {
                                 </Text>
                             </View>
                         </View>
+
+                        <Pressable
+                            accessibilityRole="button"
+                            style={[styles.retryButton, { alignItems: 'center', marginTop: 0, marginBottom: 20 }]}
+                            onPress={() => router.push('/invites')}
+                        >
+                            <Text style={styles.retryButtonText}>Invite a client</Text>
+                        </Pressable>
 
                         <Text style={styles.sectionTitle}>Client roster</Text>
                     </View>

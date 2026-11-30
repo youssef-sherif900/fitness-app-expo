@@ -65,7 +65,7 @@ Bottom tabs: **Today**, **Nutrition**, **Training**, **Progress**, **Coach**.
 | `/(client)/nutrition` | `nutrition.tsx` | Target + source, weekly deficit chart, target history, recalculate | skeleton, error, no history, coach-managed |
 | `/(client)/training` | `training.tsx` | Current program, days, exercise preview | skeleton, error, 404/empty, program |
 | `/(client)/progress` | `progress.tsx` | Smoothed weight trend, weekly slope, weigh-in list, edit/delete | skeleton, error, empty, delete confirm, undo |
-| `/(client)/coach` | `coach.tsx` | Placeholder: “Trainer linking is coming” | static empty |
+| `/(client)/coach` | `coach.tsx` | No coach: enter an invite code. With a coach: name, shared scopes (toggle), pause/resume, end coaching (confirm) | skeleton, error, empty |
 
 ## 5. Food routes (root modals)
 
@@ -122,7 +122,11 @@ Bottom tabs: **Clients**, **Inbox**, **Templates**, **Alerts**, **Profile**.
 | `/(trainer)/alerts` | `alerts.tsx` | **0 bytes** |
 | `/(trainer)/profile` | `profile.tsx` | **0 bytes** |
 
-There is no client-detail route, invite flow, plan editor, target editor, or chat.
+Stack routes for coaching: `/invites` (trainer: pick scopes, create and share an invite via the share sheet,
+list and cancel open invites; opened from “Invite a client” on the roster) and `/invite/[code]` (client: preview,
+choose scopes, accept or decline; also the target of `fitness://invite/<code>`).
+
+There is no client-detail route, plan editor, target editor, or chat.
 
 ## 9. Unreachable / dead routes
 
@@ -135,8 +139,8 @@ There is no client-detail route, invite flow, plan editor, target editor, or cha
 - **Modal transitions** — food search/scan/details/saved are modals; closing returns to
   the screen that opened them. `router.back()` is used throughout, so deep links directly
   into a modal may land with no back stack.
-- **Deep links** — scheme `fitness`. No route handlers exist yet for chat, invites, or
-  check-in reminders, so the PRD deep-link requirement is unmet.
+- **Deep links** — scheme `fitness`. `fitness://invite/<code>` opens `/invite/[code]`. No route
+  handlers exist yet for chat or check-in reminders.
 - **Back behaviour** — onboarding and program flows override back inside their headers;
   Android hardware back follows the stack.
 - **Guards are group-level** — `settings`, `program`, and food routes are all inside the

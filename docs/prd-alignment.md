@@ -47,7 +47,7 @@ health integration are absent.
 | TRN-4 | P0 | Past workouts, PRs, weekly volume per muscle | **Missing** | APIs declared, no UI |
 | PRG-1 | P0 | Weight trend, average deficit, adherence, strength charts, range selector | **Partial** | Weight trend and average deficit done. No adherence, strength charts, or range selector; trend is fixed to all local history |
 | CHK-1 | P0 | Weekly check-in form, review, proposed changes with reasons, accept, trainer approval | **Missing** | No check-in screen; backend job is also broken |
-| COACH-1 | P0 | Invite/accept trainer, scopes, change/pause/revoke, access log | **Missing** | Coach tab is a placeholder; `GET /trainer/clients` is trainer-side only |
+| COACH-1 | P0 | Invite/accept trainer, scopes, change/pause/revoke, access log | **Done** (access log not shown) | Trainer: `/invites` (create, share, cancel). Client: Coach tab (enter code, scopes, pause/resume/end) and `/invite/[code]` |
 | CHAT-1 | P0 | Conversation list + thread, live updates, pagination, delivery/read | **Missing** | No realtime client or routes |
 | CHAT-2 | P0 | Text/image/video/voice, share workout/log, upload/retry/processing, playback | **Missing** | No media pipeline |
 | CHAT-3 | P1 | Presence and typing | **Missing** | — |

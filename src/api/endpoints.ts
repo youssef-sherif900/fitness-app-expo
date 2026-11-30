@@ -206,3 +206,32 @@ export type TrainerClient = {
 
 export const getTrainerClients = async () =>
   unwrap<TrainerClient[]>(await api('/trainer/clients'));
+// ---------- Coaching invites & links (COACH-1) ----------
+export type CoachScope = 'nutrition' | 'workouts' | 'body' | 'photos' | 'plan_editing';
+export type CoachInvite = { id: string; code: string; link: string; scopes: CoachScope[]; expires_at: string | null; created_at: string };
+export type InvitePreview = { code: string; trainer: { id: string; name: string }; scopes: CoachScope[]; expires_at: string | null };
+export type CoachLink = {
+  id: string;
+  status: 'active' | 'paused' | 'revoked';
+  scopes: CoachScope[];
+  trainer: { id: string; name: string };
+  conversation_id: string | null;
+  accepted_at: string | null;
+  ended_at: string | null;
+};
+
+export const listInvites = async () => unwrap<CoachInvite[]>(await api('/trainer/invites'));
+export const createInvite = async (scopes: CoachScope[]) =>
+  unwrap<CoachInvite>(await api('/trainer/invites', { method: 'POST', body: { scopes } }));
+export const cancelInvite = (id: string) => api(`/trainer/invites/${id}`, { method: 'DELETE' });
+
+export const getInvite = async (code: string) => unwrap<InvitePreview>(await api(`/invites/${encodeURIComponent(code)}`));
+export const acceptInvite = async (code: string, scopes: CoachScope[]) =>
+  unwrap<CoachLink>(await api(`/invites/${encodeURIComponent(code)}/accept`, { method: 'POST', body: { scopes } }));
+export const declineInvite = (code: string) => api(`/invites/${encodeURIComponent(code)}/decline`, { method: 'POST' });
+
+export const listMyTrainers = async () => unwrap<CoachLink[]>(await api('/me/trainers'));
+export const updateTrainerScopes = async (id: string, scopes: CoachScope[]) =>
+  unwrap<CoachLink>(await api(`/me/trainers/${id}`, { method: 'PATCH', body: { scopes } }));
+export const setTrainerLink = async (id: string, action: 'pause' | 'resume' | 'revoke') =>
+  unwrap<CoachLink>(await api(`/me/trainers/${id}/${action}`, { method: 'POST' }));

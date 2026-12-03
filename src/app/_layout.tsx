@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { ConversationProvider } from '@elevenlabs/react-native';
 import { queryClient } from '@/api/queryClient';
 import { useSession } from '@/auth/session';
 import { useSyncTriggers } from '@/sync';
@@ -35,6 +36,7 @@ function Gate() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="invites" />
         <Stack.Screen name="invite/[code]" />
+        <Stack.Screen name="voice-spike" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={status === 'out'}>
         <Stack.Screen name="(auth)" />
@@ -49,7 +51,9 @@ export default function Root() {
   }, []);
   return (
     <QueryClientProvider client={queryClient}>
-      <Gate />
+      <ConversationProvider>
+        <Gate />
+      </ConversationProvider>
     </QueryClientProvider>
   );
 }

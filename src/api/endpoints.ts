@@ -188,6 +188,21 @@ export const lastPerformance = async (exerciseId: string | number) =>
 export const personalRecords = async () => unwrap<any[]>(await api('/progress/personal-records'));
 export const weeklyVolume = async () => unwrap<any>(await api('/progress/weekly-volume'));
 
+// ---------- Voice coach (phase 0 spike) ----------
+/**
+ * Temporary phase-0 session bootstrap. The React Native SDK uses WebRTC, so it
+ * needs `conversation_token`; `signed_url` is the WebSocket credential and is
+ * kept only for parity with the backend response.
+ */
+export type VoiceSpikeSession = {
+  signed_url: string;
+  conversation_token?: string | null;
+  expires_at?: string;
+};
+
+export const createVoiceSpikeSession = async () =>
+  unwrap<VoiceSpikeSession>(await api('/voice-calls/spike-session', { method: 'POST' }));
+
 // ---------- Misc ----------
 export const health = () => api('/health', { auth: false });
 

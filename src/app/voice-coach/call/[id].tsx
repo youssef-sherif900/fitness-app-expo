@@ -169,7 +169,7 @@ export default function VoiceCall() {
       : null) ??
     (status === 'error' ? message ?? 'The call failed.' : null);
   const intensity = prefs.data?.roast_intensity ?? 0;
-  const canToneDown = intensity > 0 && !toneDown.isPending;
+  const canToneDown = prefs.isSuccess && intensity > 0 && !toneDown.isPending;
   const statusLabel = connected
     ? isSpeaking
       ? 'Coach is speaking'
@@ -255,9 +255,13 @@ export default function VoiceCall() {
             disabled={!canToneDown}
           />
           <Txt variant="muted">
-            {intensity > 0
-              ? `Roast level ${intensity}. The coach will ease off for the rest of this call.`
-              : 'Already at the gentlest tone.'}
+            {prefs.isLoading
+              ? 'Loading tone controls…'
+              : prefs.isError
+                ? 'Tone controls are unavailable right now.'
+                : intensity > 0
+                  ? `Roast level ${intensity}. The coach will ease off for the rest of this call.`
+                  : 'Already at the gentlest tone.'}
           </Txt>
           <Button title="End call" onPress={finish} />
         </>

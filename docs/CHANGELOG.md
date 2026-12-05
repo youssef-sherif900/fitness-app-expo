@@ -3,7 +3,43 @@
 All changes to the frontend handbook. Behaviour changes must add an entry here in the
 same merge request.
 
-## 2026-11-21 — v1.0 initial handbook
+## 2026-12-05 - voice coach phase 1
+
+### Added
+
+- `(client)/coach` now has a Voice coach card: enabled state, persona, dialect, tone,
+  schedule summary, **Call me now**, recent calls, and links to settings/history.
+- `voice-coach` stack with `settings.tsx`, `history.tsx`, and `call/[id].tsx`.
+  - Settings covers the enable toggle, persona, roast intensity 0-3 with a consent
+    dialog above 0, dialect, call days/time/timezone, optional voice ID, and
+    off-limits topics. Saves with `PUT /coach/preferences` and surfaces field errors.
+  - History reads cursor-paginated `GET /voice-calls` and can resume a scheduled or
+    ringing call. Completed rows stay read-only until the phase 3 detail screen.
+  - The live call screen requests microphone permission, mints
+    `POST /voice-calls/{id}/session`, starts the ElevenLabs WebRTC session with
+    `conversation_token`, `dynamicVariables` and `overrides`, and shows avatar,
+    speaking/listening state, elapsed time, mute, **Tone it down**, and **End call**.
+- API helpers/types for coach preferences, call history, call-now, and session.
+
+### Changed
+
+- Ending a call releases the SDK session, invalidates the recent/history queries, and
+  returns to `/(client)/coach`.
+- **Tone it down** lowers `roast_intensity` through `PUT /coach/preferences` and sends a
+  contextual update to the live agent until the phase 4 endpoint exists.
+
+### Removed
+
+- The temporary phase 0 `voice-spike` route, its API helper, and `docs/voice-spike.md`.
+  Phase 1's live call screen replaces the spike.
+
+### Contract note
+
+- `@elevenlabs/react-native@1.3.1` only supports WebRTC and rejects `signedUrl`. The app
+  therefore starts sessions with the backend's `conversation_token`; the returned
+  `signed_url` is kept for the WebSocket transport but is not passed to the RN SDK.
+
+## 2026-11-21 - v1.0 initial handbook
 
 Verified against `docs/nutrition-training-systems` @ `e2a3bb1`.
 

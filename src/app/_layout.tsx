@@ -36,7 +36,7 @@ function Gate() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="invites" />
         <Stack.Screen name="invite/[code]" />
-        <Stack.Screen name="voice-spike" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="voice-coach" />
       </Stack.Protected>
       <Stack.Protected guard={status === 'out'}>
         <Stack.Screen name="(auth)" />

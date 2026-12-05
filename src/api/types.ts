@@ -85,3 +85,81 @@ export function withServing(food: Food, serving: FoodServing): Food {
     fat: serving.fat,
   };
 }
+
+// ---------- Voice coach (VOICE-COACH-1) ----------
+export type CoachPersona = 'supportive' | 'drill_sergeant' | 'sarcastic_friend';
+export type CoachDialect = 'egyptian' | 'gulf' | 'msa';
+
+/** `GET/PUT /coach/preferences`. `consent_roasting` is write-only. */
+export type CoachPreferences = {
+  id: string;
+  enabled: boolean;
+  persona: CoachPersona;
+  roast_intensity: number;
+  dialect: CoachDialect;
+  call_days: number[];
+  call_time: string | null;
+  timezone: string;
+  voice_id: string | null;
+  off_limits_topics: string[];
+  consent_roasting: boolean;
+  consent_roasting_at: string | null;
+  updated_at: string | null;
+};
+
+export type CoachPreferencesInput = {
+  enabled?: boolean;
+  persona?: CoachPersona;
+  roast_intensity?: number;
+  dialect?: CoachDialect;
+  call_days?: number[];
+  call_time?: string | null;
+  timezone?: string;
+  voice_id?: string | null;
+  off_limits_topics?: string[];
+  consent_roasting?: boolean;
+};
+
+export type VoiceCallStatus =
+  | 'scheduled'
+  | 'ringing'
+  | 'in_progress'
+  | 'completed'
+  | 'missed'
+  | 'failed'
+  | 'cancelled';
+
+/** One row from `GET /voice-calls` (transcripts are intentionally omitted). */
+export type VoiceCall = {
+  id: string;
+  status: VoiceCallStatus | string;
+  scheduled_for: string | null;
+  started_at: string | null;
+  ended_at: string | null;
+  duration_s: number | null;
+  el_conversation_id: string | null;
+  adherence_score: number | null;
+  roast_level: number | null;
+  summary?: string | null;
+  safety_flag: boolean;
+  created_at: string;
+  reused?: boolean;
+};
+
+/** The ElevenLabs bootstrap from `POST /voice-calls/{id}/session`. */
+export type VoiceCallSession = {
+  call_id: string;
+  status: string;
+  signed_url: string;
+  conversation_token: string | null;
+  dynamic_variables: Record<string, string>;
+  overrides: {
+    agent?: {
+      prompt?: { prompt?: string };
+      firstMessage?: string;
+      language?: 'ar';
+    };
+    tts?: { voiceId?: string };
+  };
+  expires_at: string;
+};

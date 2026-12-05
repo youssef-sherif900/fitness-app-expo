@@ -1,4 +1,5 @@
 import { api, unwrap, tokenStore } from './client';
+import type { CoachPreferences, CoachPreferencesInput, VoiceCall, VoiceCallSession } from './types';
 
 // ---------- Auth ----------
 export async function login(email: string, password: string) {
@@ -188,20 +189,37 @@ export const lastPerformance = async (exerciseId: string | number) =>
 export const personalRecords = async () => unwrap<any[]>(await api('/progress/personal-records'));
 export const weeklyVolume = async () => unwrap<any>(await api('/progress/weekly-volume'));
 
-// ---------- Voice coach (phase 0 spike) ----------
+// ---------- Voice coach (VOICE-COACH-1) ----------
+export const getCoachPreferences = async () =>
+  unwrap<CoachPreferences>(await api('/coach/preferences'));
+
+export const updateCoachPreferences = async (body: CoachPreferencesInput) =>
+  unwrap<CoachPreferences>(await api('/coach/preferences', { method: 'PUT', body }));
+
 /**
- * Temporary phase-0 session bootstrap. The React Native SDK uses WebRTC, so it
- * needs `conversation_token`; `signed_url` is the WebSocket credential and is
- * kept only for parity with the backend response.
+ * Cursor-paginated call history. The API returns `{ data, meta.next_cursor }`;
+ * `unwrap` would discard the cursor, so read both fields directly.
  */
-export type VoiceSpikeSession = {
-  signed_url: string;
-  conversation_token?: string | null;
-  expires_at?: string;
+export const listVoiceCalls = async (opts: { per_page?: number; cursor?: string | null } = {}) => {
+  const r: any = await api('/voice-calls', {
+    query: { per_page: opts.per_page ?? 20, cursor: opts.cursor ?? undefined },
+  });
+  return {
+    items: (Array.isArray(r?.data) ? r.data : []) as VoiceCall[],
+    nextCursor: (r?.meta?.next_cursor ?? null) as string | null,
+  };
 };
 
-export const createVoiceSpikeSession = async () =>
-  unwrap<VoiceSpikeSession>(await api('/voice-calls/spike-session', { method: 'POST' }));
+/** "Call me now": creates a scheduled call or returns the existing live one. */
+export const startVoiceCallNow = async () =>
+  unwrap<VoiceCall>(await api('/voice-calls/now', { method: 'POST' }));
+
+/**
+ * Mints a short-lived ElevenLabs session. The RN SDK uses WebRTC, so it needs
+ * `conversation_token`; `signed_url` is kept for the WebSocket transport.
+ */
+export const getVoiceCallSession = async (id: string) =>
+  unwrap<VoiceCallSession>(await api(`/voice-calls/${encodeURIComponent(id)}/session`, { method: 'POST' }));
 
 // ---------- Misc ----------
 export const health = () => api('/health', { auth: false });

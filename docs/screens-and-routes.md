@@ -16,7 +16,7 @@ screen reachable, what it does, and the states it handles.
 |---|---|---|
 | `status === 'out'` | `(auth)` | No access token |
 | `status === 'in' && !onboarded` | `(onboarding)` | Signed in but setup incomplete |
-| `status === 'in' && onboarded` | `(client)`, `(trainer)`, food modals, `program`, `settings` | Normal app |
+| `status === 'in' && onboarded` | `(client)`, `(trainer)`, food modals, `program`, `settings`, `voice-coach` | Normal app |
 
 `src/app/index.tsx` is the launcher: it waits for bootstrap, then redirects to
 `/(auth)/sign-in`, `/(onboarding)/goal`, `/(trainer)` (trainer mode for a trainer
@@ -65,7 +65,7 @@ Bottom tabs: **Today**, **Nutrition**, **Training**, **Progress**, **Coach**.
 | `/(client)/nutrition` | `nutrition.tsx` | Target + source, weekly deficit chart, target history, recalculate | skeleton, error, no history, coach-managed |
 | `/(client)/training` | `training.tsx` | Current program, days, exercise preview | skeleton, error, 404/empty, program |
 | `/(client)/progress` | `progress.tsx` | Smoothed weight trend, weekly slope, weigh-in list, edit/delete | skeleton, error, empty, delete confirm, undo |
-| `/(client)/coach` | `coach.tsx` | No coach: enter an invite code. With a coach: name, shared scopes (toggle), pause/resume, end coaching (confirm) | skeleton, error, empty |
+| `/(client)/coach` | `coach.tsx` | Voice coach card: settings summary, Call me now, recent calls, links to settings/history. Human coach: enter an invite code, or see name, shared scopes (toggle), pause/resume, end coaching (confirm) | skeleton, error, empty, coach disabled, call limit, offline |
 
 ## 5. Food routes (root modals)
 
@@ -110,7 +110,28 @@ Settings does **not** include profile editing, units, language, notification/qui
 hours, connected health data, or data export UI. `exportMyData` exists in the API
 client but is unused.
 
-## 8. Trainer tabs (`(trainer)`)
+## 8. Voice coach routes (`voice-coach`)
+
+Stack with hidden headers, declared inside the signed-in/onboarded guard. The
+Coach tab is the entry point; the stack owns settings, history and the live call.
+
+| Route | File | Purpose | Key states |
+|---|---|---|---|
+| `/voice-coach/settings` | `voice-coach/settings.tsx` | Enable toggle, persona, roast intensity (consent dialog above 0), dialect, call days/time/timezone, voice ID, off-limits topics; saves with `PUT /coach/preferences` | loading, error, offline, field errors, saved |
+| `/voice-coach/history` | `voice-coach/history.tsx` | Cursor-paginated `GET /voice-calls`; live calls can be resumed, completed rows are read-only until the phase 3 detail screen | loading, error, empty, pagination |
+| `/voice-coach/call/[id]` | `voice-coach/call/[id].tsx` | Requests mic permission, mints `POST /voice-calls/{id}/session`, starts the ElevenLabs WebRTC session with `conversation_token`, dynamic variables and overrides. Shows avatar, speaking/listening state, elapsed time, mute, Tone it down and End call | connecting, connected, muted, error, permission denied, offline |
+
+The live call screen uses `useConversation` for state and
+`useConversationControls` for `startSession`/`endSession`. The app never holds the
+ElevenLabs API key. Ending a call releases the SDK session, invalidates the recent
+and history queries, and returns to `/(client)/coach`; the phase 3 summary route can
+replace that destination later.
+
+`Tone it down` lowers `roast_intensity` through `PUT /coach/preferences` and sends a
+contextual update to the live agent. The dedicated phase 4 endpoint can replace the
+PUT when it ships.
+
+## 9. Trainer tabs (`(trainer)`)
 
 Bottom tabs: **Clients**, **Inbox**, **Templates**, **Alerts**, **Profile**.
 
@@ -128,13 +149,13 @@ choose scopes, accept or decline; also the target of `fitness://invite/<code>`).
 
 There is no client-detail route, plan editor, target editor, or chat.
 
-## 9. Unreachable / dead routes
+## 10. Unreachable / dead routes
 
 | Route | File | Issue |
 |---|---|---|
 | `/explore` | `explore.tsx` | Leftover Expo starter screen (“This starter app includes example code…”). Not declared in the root stack and not linked from the app. References starter assets and `@/hooks/use-theme`. Safe to delete. |
 
-## 10. Route-level behaviours worth knowing
+## 11. Route-level behaviours worth knowing
 
 - **Modal transitions** — food search/scan/details/saved are modals; closing returns to
   the screen that opened them. `router.back()` is used throughout, so deep links directly
@@ -143,11 +164,14 @@ There is no client-detail route, plan editor, target editor, or chat.
   handlers exist yet for chat or check-in reminders.
 - **Back behaviour** — onboarding and program flows override back inside their headers;
   Android hardware back follows the stack.
-- **Guards are group-level** — `settings`, `program`, and food routes are all inside the
-  signed-in/onboarded guard, so a signed-out deep link cannot open them.
-- **No not-found screen** — Expo Router’s default unmatched-route behaviour applies.
+- **Guards are group-level** - `settings`, `program`, `voice-coach`, and food routes are all
+  inside the signed-in/onboarded guard, so a signed-out deep link cannot open them.
+- **Voice calls are app-wide** - `ConversationProvider` wraps the root stack. The call
+  screen must call `endSession()` on unmount so leaving the route releases the
+  microphone; the call record itself is finalized by the backend/ElevenLabs webhook.
+- **No not-found screen** - Expo Router's default unmatched-route behaviour applies.
 
-## 11. Adding a screen
+## 12. Adding a screen
 
 1. Put route files only under `src/app/`; keep components/hooks in `src/features`,
    `src/components`, or `src/lib`.

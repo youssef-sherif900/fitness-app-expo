@@ -113,23 +113,39 @@ client but is unused.
 ## 8. Voice coach routes (`voice-coach`)
 
 Stack with hidden headers, declared inside the signed-in/onboarded guard. The
-Coach tab is the entry point; the stack owns settings, history and the live call.
+Coach tab is the entry point; the stack owns settings, history, the incoming-call
+screen, the live call and the post-call summary.
 
 | Route | File | Purpose | Key states |
 |---|---|---|---|
 | `/voice-coach/settings` | `voice-coach/settings.tsx` | Enable toggle, persona, roast intensity (consent dialog above 0), dialect, call days/time/timezone, voice ID, off-limits topics; saves with `PUT /coach/preferences` | loading, error, offline, field errors, saved |
-| `/voice-coach/history` | `voice-coach/history.tsx` | Cursor-paginated `GET /voice-calls`; live calls can be resumed, completed rows are read-only until the phase 3 detail screen | loading, error, empty, pagination |
-| `/voice-coach/call/[id]` | `voice-coach/call/[id].tsx` | Requests mic permission, mints `POST /voice-calls/{id}/session`, starts the ElevenLabs WebRTC session with `conversation_token`, dynamic variables and overrides. Shows avatar, speaking/listening state, elapsed time, mute, Tone it down and End call | connecting, connected, muted, error, permission denied, offline |
+| `/voice-coach/history` | `voice-coach/history.tsx` | Cursor-paginated `GET /voice-calls`; rows show status/date/duration/adherence/roast/safety, live rows open the call, other rows open `/voice-coach/call/[id]/summary` | loading, error, empty, pagination |
+| `/voice-coach/incoming/[id]` | `voice-coach/incoming/[id].tsx` | Push/deep-link target for a scheduled/ringing call: Accept requests mic permission and mints `POST /voice-calls/{id}/session` before opening the live call; Decline calls `POST /voice-calls/{id}/decline`; a 45s ring timeout stops the UI and closes the call | ringing countdown, accepted, declined, missed, unavailable, mic denied, error |
+| `/voice-coach/call/[id]` | `voice-coach/call/[id]/index.tsx` | Requests mic permission, mints `POST /voice-calls/{id}/session`, starts the ElevenLabs WebRTC session with `conversation_token`, dynamic variables and overrides, and binds the conversation with `POST /voice-calls/{id}/conversation`. Shows avatar, speaking/listening state, elapsed time, mute, Tone it down and End call | connecting, connected, muted, error, permission denied, offline |
+| `/voice-coach/call/[id]/summary` | `voice-coach/call/[id]/summary.tsx` | Reads `GET /voice-calls/{id}` and shows status/meta, roast level, safety banner, summary, promises, excuses, mood, next goal and collapsible transcript; polls while scheduled/ringing/in_progress, then stops. Offers Call again and Back to coach | loading, error, offline, pending (incoming webhook), completed |
 
 The live call screen uses `useConversation` for state and
 `useConversationControls` for `startSession`/`endSession`. The app never holds the
-ElevenLabs API key. Ending a call releases the SDK session, invalidates the recent
-and history queries, and returns to `/(client)/coach`; the phase 3 summary route can
-replace that destination later.
+ElevenLabs API key. Ending a call releases the SDK session, binds/invalidates the
+recent, history and detail queries, and returns to `/(client)/coach`; completed calls
+open the summary. Coach home also shows the last completed call's promises or summary.
 
 `Tone it down` lowers `roast_intensity` through `PUT /coach/preferences` and sends a
 contextual update to the live agent. The dedicated phase 4 endpoint can replace the
 PUT when it ships.
+
+### Push notifications (`expo-notifications`)
+
+- `src/features/voice-coach/notifications.ts` asks for permission after sign-in when
+  the user is onboarded, creates the Android high-importance channel `coach_calls`,
+  registers the token with `POST /devices` (`EXPO_PUBLIC_EAS_PROJECT_ID` /
+  `extra.eas.projectId`, with Android native FCM fallback), and follows token rotation
+  via `addPushTokenListener`. Sign-out calls `DELETE /devices/{id}` before logging out.
+- Tapping a `coach_call` notification (foreground, background or cold start) routes to
+  `/voice-coach/incoming/[id]` once the signed-in guard is ready; payload fields are
+  only `type`, `call_id`, `caller_name` and `expires_at`.
+- `app.json` configures the `expo-notifications` plugin (monochrome icon, `#222222`
+  tint, default channel `coach_calls`) and `extra.eas.projectId`.
 
 ## 9. Trainer tabs (`(trainer)`)
 
@@ -160,8 +176,9 @@ There is no client-detail route, plan editor, target editor, or chat.
 - **Modal transitions** — food search/scan/details/saved are modals; closing returns to
   the screen that opened them. `router.back()` is used throughout, so deep links directly
   into a modal may land with no back stack.
-- **Deep links** — scheme `fitness`. `fitness://invite/<code>` opens `/invite/[code]`. No route
-  handlers exist yet for chat or check-in reminders.
+- **Deep links** — scheme `fitness`. `fitness://invite/<code>` opens `/invite/[code]`.
+  `coach_call` push taps (and `fitness://voice-coach/incoming/<id>` payloads) open
+  `/voice-coach/incoming/[id]`. No route handlers exist yet for chat or check-in reminders.
 - **Back behaviour** — onboarding and program flows override back inside their headers;
   Android hardware back follows the stack.
 - **Guards are group-level** - `settings`, `program`, `voice-coach`, and food routes are all
@@ -169,6 +186,9 @@ There is no client-detail route, plan editor, target editor, or chat.
 - **Voice calls are app-wide** - `ConversationProvider` wraps the root stack. The call
   screen must call `endSession()` on unmount so leaving the route releases the
   microphone; the call record itself is finalized by the backend/ElevenLabs webhook.
+- **Push registration is session-scoped** - the root `Gate` starts notification
+  registration and the notification-response observer only when signed in and
+  onboarded; `signOut()` unregisters the device before revoking the session.
 - **No not-found screen** - Expo Router's default unmatched-route behaviour applies.
 
 ## 12. Adding a screen

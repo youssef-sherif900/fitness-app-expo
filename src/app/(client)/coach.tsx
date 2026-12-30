@@ -6,6 +6,7 @@ import { Screen, Txt, Card, Button, Input, Empty, ErrorState, Skeleton } from '@
 import { Chip, ChipRow } from '@/components/Choice';
 import {
   getCoachPreferences,
+  getVoiceCallDetail,
   listMyTrainers,
   listVoiceCalls,
   setTrainerLink,
@@ -48,13 +49,19 @@ function RecentCall({ call }: { call: VoiceCall }) {
     </View>
   );
 
-  if (!live) return <View style={{ paddingVertical: 8 }}>{content}</View>;
-
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Resume ${callStatusLabel(call.status).toLowerCase()} call`}
-      onPress={() => router.push({ pathname: '/voice-coach/call/[id]', params: { id: call.id } })}
+      accessibilityLabel={
+        live
+          ? `Resume ${callStatusLabel(call.status).toLowerCase()} call`
+          : `View details for ${callStatusLabel(call.status).toLowerCase()} call`
+      }
+      onPress={() =>
+        live
+          ? router.push({ pathname: '/voice-coach/call/[id]', params: { id: call.id } })
+          : router.push({ pathname: '/voice-coach/call/[id]/summary', params: { id: call.id } })
+      }
       style={{ minHeight: 44, justifyContent: 'center', paddingVertical: 8 }}
     >
       {content}
@@ -72,12 +79,20 @@ function VoiceCoachCard() {
     queryKey: ['voice-calls', 'recent'],
     queryFn: () => listVoiceCalls({ per_page: 3 }),
   });
+  const recentItems = recent.data?.items ?? [];
+  const lastCompleted = recentItems.find((call) => call.status === 'completed') ?? null;
+  const lastDetail = useQuery({
+    queryKey: ['voice-calls', 'detail', lastCompleted?.id ?? 'none'],
+    queryFn: () => getVoiceCallDetail(lastCompleted!.id),
+    enabled: !!lastCompleted,
+  });
 
   const callNow = useMutation({
     mutationFn: startVoiceCallNow,
     onSuccess: (call) => {
       void qc.invalidateQueries({ queryKey: ['voice-calls', 'recent'] });
       void qc.invalidateQueries({ queryKey: ['voice-calls', 'history'] });
+      void qc.invalidateQueries({ queryKey: ['voice-calls', 'detail'] });
       if (call.status === 'in_progress') {
         Alert.alert('A call is already in progress', 'Wait for it to finish, then call again.');
         return;
@@ -108,7 +123,7 @@ function VoiceCoachCard() {
 
   const p = prefs.data;
   if (!p) return null;
-  const recentItems = recent.data?.items ?? [];
+  const lastPromises = lastDetail.data?.extracted?.promises ?? [];
 
   return (
     <>
@@ -129,6 +144,35 @@ function VoiceCoachCard() {
         <Txt variant="muted">{scheduleSummary(p.call_days, p.call_time, p.timezone)}</Txt>
         {!p.enabled ? (
           <Txt variant="muted">Turn on the voice coach in settings before starting a call.</Txt>
+        ) : null}
+
+        {lastCompleted ? (
+          <View style={{ gap: 4 }}>
+            {lastDetail.isLoading ? (
+              <Txt variant="muted">Loading your last call…</Txt>
+            ) : null}
+            {lastDetail.isSuccess && lastPromises.length > 0 ? (
+              <>
+                <Txt variant="label">Last time you promised</Txt>
+                {lastPromises.slice(0, 4).map((promise, index) => (
+                  <Txt key={`${index}-${promise}`} variant="muted">
+                    • {promise}
+                  </Txt>
+                ))}
+              </>
+            ) : null}
+            {lastDetail.isSuccess && lastPromises.length === 0 && lastDetail.data?.summary ? (
+              <>
+                <Txt variant="label">Last call</Txt>
+                <Txt variant="muted" numberOfLines={3}>
+                  {lastDetail.data.summary}
+                </Txt>
+              </>
+            ) : null}
+            {lastDetail.isError ? (
+              <Txt variant="muted">Last call details are unavailable right now.</Txt>
+            ) : null}
+          </View>
         ) : null}
 
         <Button

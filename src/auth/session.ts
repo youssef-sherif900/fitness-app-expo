@@ -5,6 +5,7 @@ import { queryClient } from '@/api/queryClient';
 import { resetDb } from '@/db';
 import type { User } from '@/api/types';
 import * as SecureStore from 'expo-secure-store';
+import { unregisterPushDevice } from '@/features/voice-coach/notifications';
 import { clearLocalFlag, isOnboarded, readLocalFlag, writeLocalFlag } from '@/onboarding/status';
 
 type S = {
@@ -94,6 +95,8 @@ export const useSession = create<S>((set) => ({
   },
 
   async signOut({ remote = true } = {}) {
+    // Remove this install's push destination while the access token is still valid.
+    await unregisterPushDevice();
     if (remote) await endpoints.logout().catch(() => { });
     await tokenStore.clear();
     await SecureStore.deleteItemAsync('fitness-app-mode');

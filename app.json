@@ -27,6 +27,15 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/android-icon-monochrome.png",
+          "color": "#222222",
+          "defaultChannel": "coach_calls",
+          "enableRemoteNotifications": true
+        }
+      ],
       "expo-secure-store",
       "expo-sqlite",
       [
@@ -46,6 +55,11 @@
     ],
     "experiments": {
       "typedRoutes": false
+    },
+    "extra": {
+      "eas": {
+        "projectId": "0b9b7907-bd82-447c-867c-ac70b7f478ff"
+      }
     }
   }
 }

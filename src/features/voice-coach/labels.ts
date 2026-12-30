@@ -33,6 +33,7 @@ export const CALL_STATUS_LABELS: Record<string, string> = {
   in_progress: 'In progress',
   completed: 'Completed',
   missed: 'Missed',
+  declined: 'Declined',
   failed: 'Failed',
   cancelled: 'Cancelled',
 };

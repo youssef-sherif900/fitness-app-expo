@@ -4,7 +4,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useConversation, useConversationControls } from '@elevenlabs/react-native';
 import { Button, Card, ErrorState, Screen, Txt } from '@/components/ui';
-import { getCoachPreferences, getVoiceCallSession, updateCoachPreferences } from '@/api/endpoints';
+import {
+  bindVoiceCallConversation,
+  getCoachPreferences,
+  getVoiceCallSession,
+  updateCoachPreferences,
+} from '@/api/endpoints';
 import { useSession } from '@/auth/session';
 import { requestMicrophonePermission } from '@/features/voice-coach/permissions';
 import { formatDuration, intensityLabel } from '@/features/voice-coach/labels';
@@ -27,11 +32,29 @@ export default function VoiceCall() {
   const startedRef = useRef(false);
   const endedRef = useRef(false);
 
+  const controls = useConversationControls();
+  const controlsRef = useRef(controls);
+  useEffect(() => {
+    controlsRef.current = controls;
+  }, [controls]);
+
   const conversation = useConversation({
     onConnect: () => {
       setStarting(false);
       setStartError(null);
       setElapsed(0);
+
+      // VOICE-COACH-3: bind the ElevenLabs conversation to this call as soon as
+      // it connects, so live server tools can resolve the owning user before
+      // the post-call webhook arrives.
+      try {
+        const conversationId = controlsRef.current?.getId?.();
+        if (id && conversationId) {
+          void bindVoiceCallConversation(String(id), conversationId).catch(() => undefined);
+        }
+      } catch {
+        // Binding is best-effort; the call itself must continue.
+      }
     },
     onDisconnect: () => setStarting(false),
     onError: (message) => {
@@ -40,7 +63,6 @@ export default function VoiceCall() {
     },
   });
   const { status, isSpeaking, isListening, isMuted, setMuted, message, sendContextualUpdate } = conversation;
-  const controls = useConversationControls();
 
   const session = useQuery({
     queryKey: ['voice-calls', 'session', id],
@@ -121,6 +143,7 @@ export default function VoiceCall() {
       }
       void qc.invalidateQueries({ queryKey: ['voice-calls', 'recent'] });
       void qc.invalidateQueries({ queryKey: ['voice-calls', 'history'] });
+      void qc.invalidateQueries({ queryKey: ['voice-calls', 'detail'] });
     },
     [controls, qc],
   );
@@ -131,6 +154,7 @@ export default function VoiceCall() {
     controls.endSession();
     void qc.invalidateQueries({ queryKey: ['voice-calls', 'recent'] });
     void qc.invalidateQueries({ queryKey: ['voice-calls', 'history'] });
+    void qc.invalidateQueries({ queryKey: ['voice-calls', 'detail'] });
     router.replace('/(client)/coach');
   };
 

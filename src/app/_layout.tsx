@@ -6,11 +6,18 @@ import { ConversationProvider } from '@elevenlabs/react-native';
 import { queryClient } from '@/api/queryClient';
 import { useSession } from '@/auth/session';
 import { useSyncTriggers } from '@/sync';
+import {
+  useCoachNotificationObserver,
+  usePushRegistration,
+} from '@/features/voice-coach/notifications';
 
 function Gate() {
   const status = useSession((s) => s.status);
   const onboarded = useSession((s) => s.onboarded);
-  useSyncTriggers(status === 'in' && onboarded);
+  const ready = status === 'in' && onboarded;
+  useSyncTriggers(ready);
+  usePushRegistration(ready);
+  useCoachNotificationObserver(ready);
 
   if (status === 'loading') {
     return (

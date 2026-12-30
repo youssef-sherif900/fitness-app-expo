@@ -126,6 +126,7 @@ export type VoiceCallStatus =
   | 'in_progress'
   | 'completed'
   | 'missed'
+  | 'declined'
   | 'failed'
   | 'cancelled';
 
@@ -144,6 +145,41 @@ export type VoiceCall = {
   safety_flag: boolean;
   created_at: string;
   reused?: boolean;
+};
+
+/** One speaker turn stored by the post-call webhook. */
+export type VoiceCallTranscriptTurn = {
+  role: string;
+  text: string;
+  time_in_call_secs?: number;
+};
+
+/** Post-call memory extracted by ElevenLabs (VOICE-COACH-3). */
+export type VoiceCallExtracted = {
+  promises: string[];
+  excuses: string[];
+  mood: string | null;
+  next_goal: string | null;
+};
+
+/** Full result of `GET /voice-calls/{id}` (summary screen). */
+export type VoiceCallDetail = VoiceCall & {
+  transcript: VoiceCallTranscriptTurn[];
+  extracted: VoiceCallExtracted;
+};
+
+export type PushTokenType = 'fcm' | 'apns' | 'expo';
+
+/** `POST /devices` response (VOICE-COACH-2 push destination). */
+export type RegisteredDevice = {
+  id: string;
+  push_token: string;
+  platform: string;
+  token_type: PushTokenType;
+  voip_token: string | null;
+  reminders: Record<string, unknown>;
+  created_at: string | null;
+  updated_at: string | null;
 };
 
 /** The ElevenLabs bootstrap from `POST /voice-calls/{id}/session`. */

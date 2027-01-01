@@ -1,5 +1,13 @@
 import { api, unwrap, tokenStore } from './client';
-import type { CoachPreferences, CoachPreferencesInput, VoiceCall, VoiceCallSession } from './types';
+import type {
+  CoachPreferences,
+  CoachPreferencesInput,
+  PushTokenType,
+  RegisteredDevice,
+  VoiceCall,
+  VoiceCallDetail,
+  VoiceCallSession,
+} from './types';
 
 // ---------- Auth ----------
 export async function login(email: string, password: string) {
@@ -213,6 +221,35 @@ export const listVoiceCalls = async (opts: { per_page?: number; cursor?: string 
 /** "Call me now": creates a scheduled call or returns the existing live one. */
 export const startVoiceCallNow = async () =>
   unwrap<VoiceCall>(await api('/voice-calls/now', { method: 'POST' }));
+
+/** VOICE-COACH-3: call detail including summary, transcript and extracted memory. */
+export const getVoiceCallDetail = async (id: string) =>
+  unwrap<VoiceCallDetail>(await api(`/voice-calls/${encodeURIComponent(id)}`));
+
+/** Links the live ElevenLabs conversation to its call so server tools can scope data. */
+export const bindVoiceCallConversation = async (id: string, conversationId: string) =>
+  unwrap<VoiceCall>(
+    await api(`/voice-calls/${encodeURIComponent(id)}/conversation`, {
+      method: 'POST',
+      body: { conversation_id: conversationId },
+    }),
+  );
+
+/** VOICE-COACH-2: reject an incoming scheduled/ringing call. */
+export const declineVoiceCall = async (id: string) =>
+  unwrap<VoiceCall>(await api(`/voice-calls/${encodeURIComponent(id)}/decline`, { method: 'POST' }));
+
+/** VOICE-COACH-2: register or refresh this install's push destination. */
+export const registerDevice = async (body: {
+  push_token: string;
+  platform: string;
+  token_type?: PushTokenType;
+}) => unwrap<RegisteredDevice>(await api('/devices', { method: 'POST', body }));
+
+/** VOICE-COACH-2: remove a push destination (sign-out or token roll). */
+export const unregisterDevice = async (id: string) => {
+  await api(`/devices/${encodeURIComponent(id)}`, { method: 'DELETE' });
+};
 
 /**
  * Mints a short-lived ElevenLabs session. The RN SDK uses WebRTC, so it needs

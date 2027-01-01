@@ -3,6 +3,37 @@
 All changes to the frontend handbook. Behaviour changes must add an entry here in the
 same merge request.
 
+## 2026-12-31 - voice coach phases 2 and 3
+
+### Added
+
+- Push notifications for incoming coach calls (`expo-notifications`): Android
+  `coach_calls` high-importance channel, permission flow after sign-in, `POST /devices`
+  token registration with refresh/rotation tracking and `DELETE /devices/{id}` on
+  sign-out, and a notification-response observer that routes `coach_call` taps (including
+  cold start) to `/voice-coach/incoming/[id]`.
+- `/voice-coach/incoming/[id]`: incoming-call screen with Accept (mic permission +
+  session validation), Decline (`POST /voice-calls/{id}/decline`), 45-second ring
+  timeout, and declined/missed/unavailable states.
+- `/voice-coach/call/[id]/summary`: detail screen using `GET /voice-calls/{id}` with
+  summary, promises, excuses, mood, next goal, safety banner, collapsible transcript,
+  Call again/Back to coach, and polling only while `scheduled`/`ringing`/`in_progress`.
+- API helpers/types: `getVoiceCallDetail`, `bindVoiceCallConversation`,
+  `declineVoiceCall`, `registerDevice`, `unregisterDevice`, `VoiceCallDetail`,
+  `VoiceCallExtracted`, `VoiceCallTranscriptTurn`, `RegisteredDevice`, `PushTokenType`,
+  and the `declined` call status/label.
+- App config: `expo-notifications` plugin (icon, `#222222` tint, default channel
+  `coach_calls`) and `extra.eas.projectId` for Expo push tokens.
+
+### Changed
+
+- Live call route moved to `call/[id]/index.tsx` (same `/voice-coach/call/[id]` URL)
+  and binds the ElevenLabs conversation id with `POST /voice-calls/{id}/conversation`
+  as soon as the SDK connects.
+- History rows now show status/date/duration/adherence/roast/safety and open live calls
+  to the call screen and other rows to the summary; Coach home shows the last completed
+  call's promises or summary snippet.
+
 ## 2026-12-05 - voice coach phase 1
 
 ### Added

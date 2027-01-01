@@ -14,6 +14,7 @@ function CallRow({ call }: { call: VoiceCall }) {
     callWhen(call),
     call.duration_s != null ? formatDuration(call.duration_s) : null,
     call.adherence_score != null ? `Adherence ${call.adherence_score}/100` : null,
+    call.roast_level != null ? `Roast ${call.roast_level}/3` : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -25,18 +26,28 @@ function CallRow({ call }: { call: VoiceCall }) {
         {call.safety_flag ? <Txt variant="muted">Safety flag</Txt> : null}
       </View>
       <Txt variant="muted">{meta || 'No details yet'}</Txt>
-      {call.summary ? <Txt variant="muted">{call.summary}</Txt> : null}
-      {live ? <Txt variant="muted">Tap to resume this call.</Txt> : null}
+      {call.summary ? (
+        <Txt variant="muted" numberOfLines={3}>
+          {call.summary}
+        </Txt>
+      ) : null}
+      <Txt variant="muted">{live ? 'Tap to resume this call.' : 'Tap to view details.'}</Txt>
     </Card>
   );
 
-  if (!live) return card;
+  const label = live
+    ? `Resume ${callStatusLabel(call.status).toLowerCase()} call`
+    : `View details for ${callStatusLabel(call.status).toLowerCase()} call`;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Resume ${callStatusLabel(call.status).toLowerCase()} call`}
-      onPress={() => router.push({ pathname: '/voice-coach/call/[id]', params: { id: call.id } })}
+      accessibilityLabel={label}
+      onPress={() =>
+        live
+          ? router.push({ pathname: '/voice-coach/call/[id]', params: { id: call.id } })
+          : router.push({ pathname: '/voice-coach/call/[id]/summary', params: { id: call.id } })
+      }
       style={{ minHeight: 44 }}
     >
       {card}
